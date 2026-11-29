@@ -246,15 +246,17 @@ class CaptureProjectService {
       Error.throwWithStackTrace(error, stackTrace);
     }
 
-    // Phase 2: Commit project and clip metadata.
-    // Preserve local files if any Firebase write fails because the
-    // server may have committed some of the writes already.
-    try {
-      await _projectRepository.createProject(project);
+    // Phase 2: Commit project and all clip metadata in one batch.
+    final projectWithClips = project.copyWith(
+      clipIds: clips.map((clip) => clip.id).toList(growable: false),
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    );
 
-      for (final clip in clips) {
-        await _projectRepository.addClip(clip);
-      }
+    try {
+      await _projectRepository.createProjectWithClips(
+        project: projectWithClips,
+        clips: clips,
+      );
     } catch (error, stackTrace) {
       debugPrint(
         'Multi-video Firebase save failed for project $projectId: $error',
@@ -276,10 +278,7 @@ class CaptureProjectService {
       );
     }
 
-    return project.copyWith(
-      clipIds: clips.map((clip) => clip.id).toList(growable: false),
-      updatedAt: DateTime.now().toUtc().toIso8601String(),
-    );
+    return projectWithClips;
   }
 
   void _validateVideoMetadata(int durationMs, int width, int height) {

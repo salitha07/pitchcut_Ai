@@ -713,29 +713,71 @@ class _VideoEditorScreenState extends State<VideoEditorScreen> {
 
   Future<void> _addClip() async {
     try {
-      final file = await FilePicker.pickFile(
-        dialogTitle: 'Add a video clip',
+      final files = await FilePicker.pickFiles(
+        dialogTitle: 'Add video clips',
         type: FileType.video,
       );
-      if (!mounted || file == null) return;
-      final path = file.path;
-      if (path == null || path.isEmpty) {
-        _showMessage('Could not access the selected video.');
+
+      if (!mounted || files.isEmpty) return;
+
+      final addedClips = <VideoClip>[];
+      final failedNames = <String>[];
+
+      // Process selected videos sequentially.
+      for (final file in files) {
+        if (!mounted) return;
+
+        final path = file.path;
+
+        if (path == null || path.isEmpty) {
+          failedNames.add(file.name);
+          continue;
+        }
+
+        _ProbedClip? probed;
+
+        try {
+          probed = await _probeClip(path, file.name);
+          addedClips.add(probed.clip);
+        } catch (error) {
+          debugPrint('Could not load ${file.name}: $error');
+          failedNames.add(file.name);
+        } finally {
+          await probed?.controller.dispose();
+        }
+      }
+
+      if (!mounted) return;
+
+      if (addedClips.isEmpty) {
+        _showMessage('Could not add the selected videos.');
         return;
       }
 
-      final probed = await _probeClip(path, file.name);
-      await probed.controller.dispose();
-      if (!mounted) return;
       final before = _captureState();
+
       setState(() {
-        _clips.add(probed.clip);
+        _clips.addAll(addedClips);
         _loadError = null;
       });
+
       _recordEdit(before);
       await _persistProject();
+
+      if (!mounted) return;
+
+      if (failedNames.isEmpty) {
+        _showMessage('${addedClips.length} video(s) added successfully.');
+      } else {
+        _showMessage(
+          '${addedClips.length} video(s) added. '
+          '${failedNames.length} could not be added.',
+        );
+      }
     } catch (error) {
-      if (mounted) _showMessage('Could not add this video: $error');
+      if (mounted) {
+        _showMessage('Could not add videos: $error');
+      }
     }
   }
 
