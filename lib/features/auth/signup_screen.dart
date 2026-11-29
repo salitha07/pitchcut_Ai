@@ -4,7 +4,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../data/auth_repository.dart';
 import 'facebook_sign_in_error_message.dart';
+import 'google_sign_in_error_message.dart';
 import 'widgets/facebook_sign_in_button.dart';
+import 'widgets/google_sign_in_button.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -107,6 +109,26 @@ class _SignupScreenState extends State<SignupScreen> {
     } catch (error) {
       if (!mounted) return;
       _showMessage(facebookSignInErrorMessage(error));
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _signUpWithGoogle() async {
+    if (_isLoading) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _isLoading = true);
+
+    try {
+      await _authRepository.signInWithGoogle();
+      if (!mounted) return;
+      context.go('/home');
+    } catch (error) {
+      if (!mounted) return;
+      _showMessage(googleSignInErrorMessage(error));
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
@@ -464,6 +486,37 @@ class _SignupScreenState extends State<SignupScreen> {
                       ),
 
                       const SizedBox(height: 18),
+
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Divider(color: _border, height: 1),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                            child: Text(
+                              'OR SIGN UP WITH',
+                              style: TextStyle(
+                                color: _muted,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 1.2,
+                              ),
+                            ),
+                          ),
+                          const Expanded(
+                            child: Divider(color: _border, height: 1),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 18),
+
+                      GoogleSignInButton(
+                        onPressed: _isLoading ? null : _signUpWithGoogle,
+                      ),
+
+                      const SizedBox(height: 12),
 
                       FacebookSignInButton(
                         onPressed: _isLoading ? null : _signUpWithFacebook,
