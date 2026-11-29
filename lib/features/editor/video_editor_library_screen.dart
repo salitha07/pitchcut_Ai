@@ -168,7 +168,7 @@ class _VideoEditorLibraryScreenState
 
       if (!selection.canOpen) {
         _showMessage(
-          '“${importedProject.title}” was imported, '
+          'Ã¢â‚¬Å“${importedProject.title}Ã¢â‚¬Â was imported, '
           'but its clips could not be opened. '
           'The project remains in your library. '
           '${selection.errorMessage ?? ''}',
@@ -191,7 +191,7 @@ class _VideoEditorLibraryScreenState
       if (mounted) {
         if (importedProject != null) {
           _showMessage(
-            '“${importedProject.title}” was imported, '
+            'Ã¢â‚¬Å“${importedProject.title}Ã¢â‚¬Â was imported, '
             'but its clips could not be loaded. '
             'The project remains in your library. $error',
           );
@@ -213,48 +213,48 @@ class _VideoEditorLibraryScreenState
   Future<String?> _requestImportTitle(String fileName) async {
     final controller = TextEditingController(text: _defaultTitle(fileName));
 
-    String? title;
+    final route = DialogRoute<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, updateDialog) => AlertDialog(
+          title: const Text('Save Video Project'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            maxLength: 80,
+            decoration: const InputDecoration(
+              labelText: 'Project Title',
+              border: OutlineInputBorder(),
+            ),
+            onChanged: (_) => updateDialog(() {}),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: controller.text.trim().isEmpty
+                  ? null
+                  : () {
+                      Navigator.of(dialogContext).pop(controller.text.trim());
+                    },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
 
     try {
-      title = await showDialog<String>(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(
-          builder: (context, updateDialog) => AlertDialog(
-            title: const Text('Save Video Project'),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              maxLength: 80,
-              decoration: const InputDecoration(
-                labelText: 'Project Title',
-                border: OutlineInputBorder(),
-              ),
-              onChanged: (_) => updateDialog(() {}),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                },
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: controller.text.trim().isEmpty
-                    ? null
-                    : () {
-                        Navigator.of(dialogContext).pop(controller.text.trim());
-                      },
-                child: const Text('Save'),
-              ),
-            ],
-          ),
-        ),
-      );
+      final title = await Navigator.of(context).push(route);
+      await route.completed;
+      return title?.trim();
     } finally {
       controller.dispose();
     }
-
-    return title?.trim();
   }
 
   String _defaultTitle(String fileName) {
@@ -658,7 +658,9 @@ class _VideoEditorLibraryScreenState
                             )
                           : const Icon(Icons.add_rounded),
                       label: Text(
-                        _importingVideo ? 'Importing videos…' : 'Import Videos',
+                        _importingVideo
+                            ? 'Importing videosÃ¢â‚¬Â¦'
+                            : 'Import Videos',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),

@@ -115,6 +115,50 @@ class ProjectRepository {
     await projectRef.delete();
   }
 
+  // Create a project and all its clips in one Firestore batch.
+  Future<void> createProjectWithClips({
+    required Project project,
+    required List<Clip> clips,
+  }) async {
+    if (project.userId != _userId) {
+      throw StateError('You cannot create a project for another user.');
+    }
+
+    if (clips.isEmpty) {
+      throw ArgumentError('At least one clip is required.');
+    }
+
+    if (clips.length + 1 > 500) {
+      throw ArgumentError(
+        'A project cannot contain more than 499 clips in one batch.',
+      );
+    }
+
+    final projectRef = _projects.doc(project.id);
+    final batch = _firestore.batch();
+
+    final clipIds = <String>[];
+
+    for (final clip in clips) {
+      if (clip.projectId != project.id) {
+        throw ArgumentError('A clip belongs to a different project.');
+      }
+
+      clipIds.add(clip.id);
+
+      batch.set(projectRef.collection('clips').doc(clip.id), clip.toJson());
+    }
+
+    final projectWithClips = project.copyWith(
+      clipIds: clipIds,
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    );
+
+    batch.set(projectRef, {...projectWithClips.toJson(), 'userId': _userId});
+
+    await batch.commit();
+  }
+
   // Add a clip to an existing project.
   Future<void> addClip(Clip clip) async {
     final projectRef = _projects.doc(clip.projectId);

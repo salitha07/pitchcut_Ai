@@ -39,7 +39,9 @@ class GoRouterRefreshStream extends ChangeNotifier {
 }
 
 final appRouter = GoRouter(
-  initialLocation: '/splash',
+  initialLocation: FirebaseAuth.instance.currentUser != null
+      ? '/home'
+      : '/splash',
 
   refreshListenable: GoRouterRefreshStream(
     FirebaseAuth.instance.authStateChanges(),
@@ -57,9 +59,9 @@ final appRouter = GoRouter(
 
     final isAuthPage = isLoginPage || isSignupPage;
 
-    // Always allow Splash Screen first.
+    // Show Splash only for users who are not logged in.
     if (isSplashPage) {
-      return null;
+      return isLoggedIn ? '/home' : null;
     }
 
     // Redirect unauthenticated users to Login.
